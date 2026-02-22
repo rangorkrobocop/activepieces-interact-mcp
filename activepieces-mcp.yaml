@@ -1,0 +1,12 @@
+# activepieces-mcp.yaml
+registry:
+  activepieces_mcp:
+    name: activepieces_mcp
+    image: ghcr.io/rangorkrobocop/activepieces-interact-mcp:latest
+    description: MCP server for interacting with Activepieces API to manage flows and folders.
+    source: https://github.com/rangorkrobocop/activepieces-interact-mcp
+    env:
+      - name: ACTIVEPIECES_API_KEY
+        value: "sk-1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
+      - name: ACTIVEPIECES_BASE_URL
+        value: "http://host.docker.internal:8080/api"
