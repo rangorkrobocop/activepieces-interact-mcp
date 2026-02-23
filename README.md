@@ -58,5 +58,11 @@ If you have `just` installed, you can use the provided `justfile`:
 - `list_folders`: List folders in a project.
 - `create_folder`: Create a new folder.
 - `list_flows`: List flows in a project.
-- `create_flow`: Create a new flow.
+- `create_flow`: Create a new flow (now supports an optional `trigger` parameter for steps).
+- `get_flow`: Get a flow by ID.
+- `apply_flow_operation`: Apply an operation (ADD_ACTION, UPDATE_TRIGGER, etc.) to a flow.
 - `list_flow_runs`: List recent flow runs.
+- `list_projects`: List all projects.
+- `create_project`: Create a new project.
+- `list_pieces`: List available pieces (connectors).
+- `get_piece_metadata`: Get detailed metadata for a piece (triggers, actions, inputs).

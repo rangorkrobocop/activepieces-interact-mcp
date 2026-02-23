@@ -35,6 +35,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
   return {
     tools: [
       {
+        name: 'list_projects',
+        description: 'List all projects',
+        inputSchema: {
+          type: 'object',
+          properties: {},
+        },
+      },
+      {
+        name: 'create_project',
+        description: 'Create a new project',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            displayName: { type: 'string', description: 'The name of the project' },
+          },
+          required: ['displayName'],
+        },
+      },
+      {
         name: 'list_folders',
         description: 'List folders in a project',
         inputSchema: {
@@ -73,15 +92,74 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
       },
       {
         name: 'create_flow',
-        description: 'Create a new flow in a project',
+        description: 'Create a new flow (can optionally include a trigger with steps)',
         inputSchema: {
           type: 'object',
           properties: {
             projectId: { type: 'string', description: 'The project ID' },
             displayName: { type: 'string', description: 'The name of the flow' },
-            folderId: { type: 'string', description: 'Optional folder ID to place the flow in' },
+            folderId: { type: 'string', description: 'Optional folder ID' },
+            trigger: { type: 'object', description: 'Optional initial trigger with nested steps' },
           },
           required: ['projectId', 'displayName'],
+        },
+      },
+      {
+        name: 'get_flow',
+        description: 'Get a flow by ID',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            id: { type: 'string', description: 'The flow ID' },
+          },
+          required: ['id'],
+        },
+      },
+      {
+        name: 'apply_flow_operation',
+        description: 'Apply an operation to a flow (add action, update trigger, etc.)',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            flowId: { type: 'string', description: 'The flow ID' },
+            operation: { 
+              type: 'object', 
+              description: 'The operation to apply (type: FlowOperationType, request: any)',
+              properties: {
+                type: { type: 'string', description: 'One of FlowOperationType (e.g., ADD_ACTION, UPDATE_TRIGGER, IMPORT_FLOW, CHANGE_STATUS)' },
+                request: { type: 'object', description: 'The operation payload' }
+              },
+              required: ['type', 'request']
+            },
+          },
+          required: ['flowId', 'operation'],
+        },
+      },
+      {
+        name: 'list_pieces',
+        description: 'List available pieces (connectors)',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            searchQuery: { type: 'string', description: 'Search query for pieces' },
+            categories: { 
+              type: 'array', 
+              items: { type: 'string' },
+              description: 'Filter by categories' 
+            },
+          },
+        },
+      },
+      {
+        name: 'get_piece_metadata',
+        description: 'Get detailed metadata for a piece, including triggers and actions',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            name: { type: 'string', description: 'The name of the piece' },
+            version: { type: 'string', description: 'Optional version of the piece' },
+          },
+          required: ['name'],
         },
       },
       {
@@ -111,6 +189,18 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 
   try {
     switch (name) {
+      case 'list_projects': {
+        const result = await client.listProjects();
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+        };
+      }
+      case 'create_project': {
+        const result = await client.createProject(args?.displayName as string);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+        };
+      }
       case 'list_folders': {
         const result = await client.listFolders(args?.projectId as string, args?.limit as number);
         return {
@@ -130,13 +220,42 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         };
       }
       case 'create_flow': {
-        const result = await client.createFlow(args?.projectId as string, args?.displayName as string, args?.folderId as string);
+        const result = await client.createFlow(
+          args?.projectId as string,
+          args?.displayName as string,
+          args?.folderId as string | undefined,
+          args?.trigger as any | undefined
+        );
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+        };
+      }
+      case 'get_flow': {
+        const result = await client.getFlow(args?.id as string);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+        };
+      }
+      case 'apply_flow_operation': {
+        const result = await client.applyOperation(args?.flowId as string, args?.operation);
         return {
           content: [{ type: 'text', text: JSON.stringify(result) }],
         };
       }
       case 'list_flow_runs': {
         const result = await client.listFlowRuns(args?.projectId as string, args?.flowId as string, args?.status as string[], args?.limit as number);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+        };
+      }
+      case 'list_pieces': {
+        const result = await client.listPieces(args?.searchQuery as string, args?.categories as string[]);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(result) }],
+        };
+      }
+      case 'get_piece_metadata': {
+        const result = await client.getPieceMetadata(args?.name as string, args?.version as string);
         return {
           content: [{ type: 'text', text: JSON.stringify(result) }],
         };

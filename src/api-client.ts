@@ -13,6 +13,19 @@ export class ActivepiecesClient {
     });
   }
 
+  // Projects
+  async listProjects() {
+    const response = await this.client.get('/v1/projects');
+    return response.data;
+  }
+
+  async createProject(displayName: string) {
+    const response = await this.client.post('/v1/projects', {
+      displayName,
+    });
+    return response.data;
+  }
+
   // Folders
   async listFolders(projectId: string, limit?: number, cursor?: string) {
     const response = await this.client.get('/v1/folders', {
@@ -42,12 +55,29 @@ export class ActivepiecesClient {
     return response.data;
   }
 
-  async createFlow(projectId: string, displayName: string, folderId?: string) {
+  async createFlow(projectId: string, displayName: string, folderId?: string, trigger?: any) {
     const response = await this.client.post('/v1/flows', {
       projectId,
       displayName,
       folderId,
     });
+    const flow = response.data;
+    if (trigger) {
+      const updateResponse = await this.client.post(`/v1/flows/${flow.id}`, {
+        type: 'IMPORT_FLOW',
+        request: {
+          displayName,
+          trigger,
+          schemaVersion: '16',
+        }
+      });
+      return updateResponse.data;
+    }
+    return flow;
+  }
+
+  async applyOperation(flowId: string, operation: any) {
+    const response = await this.client.post(`/v1/flows/${flowId}`, operation);
     return response.data;
   }
 
@@ -66,6 +96,21 @@ export class ActivepiecesClient {
 
   async getFlowRun(id: string) {
     const response = await this.client.get(`/v1/flow-runs/${id}`);
+    return response.data;
+  }
+
+  // Pieces
+  async listPieces(searchQuery?: string, categories?: string[]) {
+    const response = await this.client.get('/v1/pieces', {
+      params: { searchQuery, categories },
+    });
+    return response.data;
+  }
+
+  async getPieceMetadata(name: string, version?: string) {
+    const response = await this.client.get(`/v1/pieces/${encodeURIComponent(name)}`, {
+      params: { version },
+    });
     return response.data;
   }
 }
